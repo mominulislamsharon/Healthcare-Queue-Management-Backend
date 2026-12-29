@@ -34,6 +34,24 @@ enum QueueStatus {
   SKIPPED
 }
 
+enum LabOrderStatus {
+  ORDERED
+  SAMPLE_COLLECTED
+  PROCESSING
+  COMPLETED
+  CANCELLED
+}
+
+enum WeekDay {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
 model Branch {
   id        String   @id @default(uuid())
   name      String   @unique
@@ -47,6 +65,8 @@ model Branch {
   doctors      Doctor[]
   appointments Appointment[]
   queueEntries QueueEntry[]
+  labOrders    LabOrder[]
+  labTests     LabTest[]
 
   @@map("branches")
 }
@@ -68,19 +88,16 @@ model User {
 
   appointments Appointment[]
 
+  // Lab Order relations
+  // Lab Order relations
+  labOrdersAsPatient LabOrder[]  @relation("LabOrderPatient")
+  labOrdersCreated   LabOrder[]  @relation("LabOrderCreatedBy")
+  labOrdersHandled   LabOrder[]  @relation("LabOrderHandledBy")
+  labReports         LabReport[] @relation("LabReportCreatedBy")
+
   @@index([branchId])
   @@index([role])
   @@map("users")
-}
-
-enum WeekDay {
-  MONDAY
-  TUESDAY
-  WEDNESDAY
-  THURSDAY
-  FRIDAY
-  SATURDAY
-  SUNDAY
 }
 
 model Doctor {
@@ -94,10 +111,9 @@ model Doctor {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  user      User             @relation(fields: [userId], references: [id])
-  branch    Branch           @relation(fields: [branchId], references: [id])
-  schedules DoctorSchedule[]
-
+  user         User             @relation(fields: [userId], references: [id])
+  branch       Branch           @relation(fields: [branchId], references: [id])
+  schedules    DoctorSchedule[]
   appointments Appointment[]
   queueEntries QueueEntry[]
 
@@ -117,8 +133,7 @@ model DoctorSchedule {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-
+  doctor       Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   appointments Appointment[]
 
   @@unique([doctorId, dayOfWeek, startTime])
@@ -136,15 +151,16 @@ model Appointment {
   startTime       String
   endTime         String
   slotKey         String?           @unique
-  queueEntry      QueueEntry?
   status          AppointmentStatus @default(BOOKED)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
-  patient  User           @relation(fields: [patientId], references: [id])
-  doctor   Doctor         @relation(fields: [doctorId], references: [id])
-  branch   Branch         @relation(fields: [branchId], references: [id])
-  schedule DoctorSchedule @relation(fields: [scheduleId], references: [id])
+  patient    User           @relation(fields: [patientId], references: [id])
+  doctor     Doctor         @relation(fields: [doctorId], references: [id])
+  branch     Branch         @relation(fields: [branchId], references: [id])
+  schedule   DoctorSchedule @relation(fields: [scheduleId], references: [id])
+  queueEntry QueueEntry?
+  labOrders  LabOrder[]
 
   @@index([patientId])
   @@index([doctorId, appointmentDate])
@@ -174,4 +190,79 @@ model QueueEntry {
   @@index([doctorId, queueDate, status])
   @@index([branchId, queueDate])
   @@map("queue_entries")
+}
+
+model LabTest {
+  id          String   @id @default(uuid())
+  name        String
+  code        String   @unique
+  description String?
+  price       Decimal  @db.Decimal(10, 2)
+  isActive    Boolean  @default(true)
+  branchId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  branch Branch         @relation(fields: [branchId], references: [id])
+  orders LabOrderItem[]
+
+  @@index([branchId])
+  @@map("lab_tests")
+}
+
+model LabOrder {
+  id                String         @id @default(uuid())
+  patientId         String
+  appointmentId     String?
+  branchId          String
+  createdById       String
+  handledById       String?
+  status            LabOrderStatus @default(ORDERED)
+  sampleCollectedAt DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  patient     User           @relation("LabOrderPatient", fields: [patientId], references: [id])
+  createdBy   User           @relation("LabOrderCreatedBy", fields: [createdById], references: [id])
+  handledBy   User?          @relation("LabOrderHandledBy", fields: [handledById], references: [id])
+  appointment Appointment?   @relation(fields: [appointmentId], references: [id])
+  branch      Branch         @relation(fields: [branchId], references: [id])
+  tests       LabOrderItem[]
+
+  @@index([patientId])
+  @@index([branchId, status])
+  @@index([appointmentId])
+  @@map("lab_orders")
+}
+
+model LabOrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  testId    String
+  price     Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+
+  order  LabOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  test   LabTest    @relation(fields: [testId], references: [id])
+  report LabReport?
+
+  @@unique([orderId, testId])
+  @@map("lab_order_items")
+}
+
+model LabReport {
+  id          String   @id @default(uuid())
+  orderItemId String   @unique
+  result      String
+  remarks     String?
+  reportUrl   String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItem LabOrderItem @relation(fields: [orderItemId], references: [id])
+  createdBy User         @relation("LabReportCreatedBy", fields: [createdById], references: [id])
+
+  @@map("lab_reports")
 }

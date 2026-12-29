@@ -9,6 +9,7 @@ import doctorRoutes from "./modules/doctor/doctor.route";
 import scheduleRoutes from "./modules/schedule/schedule.route";
 import appointmentRoutes from "./modules/appointment/appointment.route";
 import queueRoutes from "./modules/queue/queue.route";
+import labRoutes from "./modules/lab/lab.route";
 
 const app: Application = express();
 
@@ -29,6 +30,7 @@ app.use("/api/doctors", doctorRoutes);
 app.use("/api/schedules", scheduleRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/queue", queueRoutes);
+app.use("/api/lab", labRoutes);
 
 // Health check route
 app.get("/", (req: Request, res: Response) => {
