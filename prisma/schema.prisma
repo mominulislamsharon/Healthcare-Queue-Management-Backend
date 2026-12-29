@@ -26,6 +26,14 @@ enum AppointmentStatus {
   CANCELLED
 }
 
+enum QueueStatus {
+  WAITING
+  CALLED
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+}
+
 model Branch {
   id        String   @id @default(uuid())
   name      String   @unique
@@ -38,6 +46,7 @@ model Branch {
   users        User[]
   doctors      Doctor[]
   appointments Appointment[]
+  queueEntries QueueEntry[]
 
   @@map("branches")
 }
@@ -90,6 +99,7 @@ model Doctor {
   schedules DoctorSchedule[]
 
   appointments Appointment[]
+  queueEntries QueueEntry[]
 
   @@index([branchId])
   @@index([specialization])
@@ -116,7 +126,6 @@ model DoctorSchedule {
   @@map("doctor_schedules")
 }
 
-
 model Appointment {
   id              String            @id @default(uuid())
   patientId       String
@@ -126,7 +135,8 @@ model Appointment {
   appointmentDate DateTime
   startTime       String
   endTime         String
-  slotKey         String?            @unique
+  slotKey         String?           @unique
+  queueEntry      QueueEntry?
   status          AppointmentStatus @default(BOOKED)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
@@ -142,3 +152,26 @@ model Appointment {
   @@map("appointments")
 }
 
+model QueueEntry {
+  id            String      @id @default(uuid())
+  appointmentId String      @unique
+  doctorId      String
+  branchId      String
+  queueDate     DateTime
+  serialNumber  Int
+  status        QueueStatus @default(WAITING)
+  checkInAt     DateTime    @default(now())
+  calledAt      DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  doctor      Doctor      @relation(fields: [doctorId], references: [id])
+  branch      Branch      @relation(fields: [branchId], references: [id])
+
+  @@unique([doctorId, queueDate, serialNumber])
+  @@index([doctorId, queueDate, status])
+  @@index([branchId, queueDate])
+  @@map("queue_entries")
+}
