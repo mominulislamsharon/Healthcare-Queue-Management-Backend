@@ -7,6 +7,7 @@ import authRoutes from "./modules/auth/auth.route";
 import branchRoutes from "./modules/branch/branch.route";
 import doctorRoutes from "./modules/doctor/doctor.route";
 import scheduleRoutes from "./modules/schedule/schedule.route";
+import appointmentRoutes from "./modules/appointment/appointment.route";
 
 const app: Application = express();
 
@@ -25,6 +26,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/branches", branchRoutes);
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/schedules", scheduleRoutes);
+app.use("/api/appointments", appointmentRoutes);
 
 // Health check route
 app.get("/", (req: Request, res: Response) => {
