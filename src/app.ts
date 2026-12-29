@@ -5,6 +5,7 @@ import notFound from "./middlewares/notFound";
 import globalErrorHandler from "./middlewares/globalErrorHandler";
 import authRoutes from "./modules/auth/auth.route";
 import branchRoutes from "./modules/branch/branch.route";
+import doctorRoutes from "./modules/doctor/doctor.route";
 
 const app: Application = express();
 
@@ -21,6 +22,7 @@ app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/branches", branchRoutes);
+app.use("/api/doctors", doctorRoutes);
 
 // Health check route
 app.get("/", (req: Request, res: Response) => {

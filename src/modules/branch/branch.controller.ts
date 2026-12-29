@@ -1,4 +1,3 @@
-
 import { Request, Response } from "express";
 import { branchService } from "./branch.service";
 import catchAsync from "../../utils/catchAsync";
