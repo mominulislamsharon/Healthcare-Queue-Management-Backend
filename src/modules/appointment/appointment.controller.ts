@@ -39,6 +39,16 @@ const getDoctorAppointments = catchAsync(
   },
 );
 
+const getAllAppointments = catchAsync(async (req: Request, res: Response) => {
+  const result = await appointmentService.getAllAppointments();
+
+  res.status(200).json({
+    success: true,
+    message: "All appointments retrieved successfully",
+    data: result,
+  });
+});
+
 const updateAppointmentStatus = catchAsync(
   async (req: Request, res: Response) => {
     const result = await appointmentService.updateAppointmentStatus(
@@ -56,10 +66,10 @@ const updateAppointmentStatus = catchAsync(
   },
 );
 
-
 export const appointmentController = {
   createAppointment,
   getMyAppointments,
   getDoctorAppointments,
+  getAllAppointments,
   updateAppointmentStatus,
 };

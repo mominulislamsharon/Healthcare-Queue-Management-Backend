@@ -26,6 +26,14 @@ router.get(
   appointmentController.getMyAppointments,
 );
 
+// Admin and Receptionist: Get all appointments
+router.get(
+  "/",
+  authMiddleware,
+  authorizeRoles(UserRole.ADMIN, UserRole.RECEPTIONIST),
+  appointmentController.getAllAppointments,
+);
+
 // Doctor: Get own appointments
 router.get(
   "/doctor",

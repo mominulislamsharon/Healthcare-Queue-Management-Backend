@@ -241,6 +241,38 @@ const getDoctorAppointments = async (doctorId: string) => {
   });
 };
 
+const getAllAppointments = async () => {
+  return prisma.appointment.findMany({
+    include: {
+      patient: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+      doctor: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        },
+      },
+      branch: {
+        select: {
+          id: true,
+          name: true,
+          address: true,
+        },
+      },
+    },
+    orderBy: [{ appointmentDate: "asc" }, { startTime: "asc" }],
+  });
+};
+
 const updateAppointmentStatus = async (
   appointmentId: string,
   userId: string,
@@ -316,5 +348,6 @@ export const appointmentService = {
   createAppointment,
   getMyAppointments,
   getDoctorAppointments,
+  getAllAppointments,
   updateAppointmentStatus,
 };
