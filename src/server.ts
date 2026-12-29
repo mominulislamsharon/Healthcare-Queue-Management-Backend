@@ -6,6 +6,8 @@ import prisma from "./config/prisma";
 
 const PORT = Number(process.env.PORT) || 5000;
 
+export default app;
+
 const startServer = async () => {
   try {
     await prisma.$connect();
@@ -21,4 +23,6 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (process.env.VERCEL !== "1") {
+  startServer();
+}
