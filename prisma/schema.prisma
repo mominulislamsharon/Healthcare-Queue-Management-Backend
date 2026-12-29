@@ -22,14 +22,15 @@ enum UserStatus {
 
 model Branch {
   id        String   @id @default(uuid())
-  name      String
+  name      String   @unique
   address   String
   phone     String?
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users User[]
+  users   User[]
+  doctors Doctor[]
 
   @@map("branches")
 }
@@ -47,7 +48,57 @@ model User {
 
   branch Branch? @relation(fields: [branchId], references: [id])
 
+  doctorProfile Doctor?
+
   @@index([branchId])
   @@index([role])
   @@map("users")
+}
+
+enum WeekDay {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+model Doctor {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  branchId        String
+  specialization  String
+  qualification   String?
+  consultationFee Decimal  @db.Decimal(10, 2)
+  isAvailable     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user      User             @relation(fields: [userId], references: [id])
+  branch    Branch           @relation(fields: [branchId], references: [id])
+  schedules DoctorSchedule[]
+
+  @@index([branchId])
+  @@index([specialization])
+  @@map("doctors")
+}
+
+model DoctorSchedule {
+  id           String   @id @default(uuid())
+  doctorId     String
+  dayOfWeek    WeekDay
+  startTime    String
+  endTime      String
+  slotDuration Int      @default(30)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, dayOfWeek, startTime])
+  @@index([doctorId, dayOfWeek])
+  @@map("doctor_schedules")
 }
