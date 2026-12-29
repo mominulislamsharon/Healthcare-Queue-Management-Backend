@@ -1,6 +1,7 @@
 import { AppointmentStatus, LabOrderStatus, UserRole } from "@prisma/client";
 import prisma from "../../config/prisma";
 import AppError from "../../errors/AppError";
+import { auditService } from "../audit/audit.service";
 import {
   ICreateLabOrder,
   ICreateLabReport,
@@ -94,7 +95,7 @@ const createLabOrder = async (
     throw new AppError(400, "One or more lab tests are invalid or unavailable");
   }
 
-  return prisma.labOrder.create({
+  const labOrder = await prisma.labOrder.create({
     data: {
       patientId: payload.patientId,
       branchId: payload.branchId,
@@ -123,6 +124,17 @@ const createLabOrder = async (
       },
     },
   });
+
+  await auditService.createAuditLog({
+    userId: createdById,
+    branchId: payload.branchId,
+    action: "CREATE",
+    entity: "LAB_ORDER",
+    entityId: labOrder.id,
+    description: `Lab order created for patient ${patient.name}`,
+  });
+
+  return labOrder;
 };
 
 // Get Patient's Lab Orders
@@ -208,7 +220,7 @@ const updateLabOrderStatus = async (
     }
   }
 
-  return prisma.labOrder.update({
+  const updatedOrder = await prisma.labOrder.update({
     where: { id: orderId },
     data: {
       status: nextStatus,
@@ -227,6 +239,17 @@ const updateLabOrderStatus = async (
       },
     },
   });
+
+  await auditService.createAuditLog({
+    userId,
+    branchId: order.branchId,
+    action: "UPDATE",
+    entity: "LAB_ORDER",
+    entityId: order.id,
+    description: `Lab order status changed from ${currentStatus} to ${nextStatus}`,
+  });
+
+  return updatedOrder;
 };
 
 // Create Lab Report
@@ -267,7 +290,7 @@ const createLabReport = async (
     throw new AppError(409, "Report already exists for this test");
   }
 
-  return prisma.labReport.create({
+  const report = await prisma.labReport.create({
     data: {
       ...payload,
       createdById,
@@ -281,6 +304,17 @@ const createLabReport = async (
       },
     },
   });
+
+  await auditService.createAuditLog({
+    userId: createdById,
+    branchId: orderItem.order.branchId,
+    action: "CREATE",
+    entity: "LAB_REPORT",
+    entityId: report.id,
+    description: "Lab report created",
+  });
+
+  return report;
 };
 
 export const labService = {

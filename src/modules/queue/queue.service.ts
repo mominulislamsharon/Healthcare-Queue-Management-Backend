@@ -7,6 +7,7 @@ import {
 import prisma from "../../config/prisma";
 import AppError from "../../errors/AppError";
 import { ICheckIn, IUpdateQueueStatus } from "./queue.interface";
+import { auditService } from "../audit/audit.service";
 
 const checkIn = async (payload: ICheckIn) => {
   const appointment = await prisma.appointment.findUnique({
@@ -36,10 +37,9 @@ const checkIn = async (payload: ICheckIn) => {
   const queueDate = new Date(appointment.appointmentDate);
   queueDate.setUTCHours(0, 0, 0, 0);
 
-  // Retry if another transaction generates the same serial.
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      return await prisma.$transaction(
+      const queueEntry = await prisma.$transaction(
         async (tx) => {
           const lastEntry = await tx.queueEntry.findFirst({
             where: {
@@ -93,6 +93,17 @@ const checkIn = async (payload: ICheckIn) => {
           isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
         },
       );
+
+      await auditService.createAuditLog({
+        userId: appointment.patientId,
+        branchId: appointment.branchId,
+        action: "CREATE",
+        entity: "QUEUE",
+        entityId: queueEntry.id,
+        description: `Patient checked in. Queue serial: ${queueEntry.serialNumber}`,
+      });
+
+      return queueEntry;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -254,7 +265,7 @@ const updateQueueStatus = async (
     updateData.completedAt = new Date();
   }
 
-  return prisma.queueEntry.update({
+  const updatedEntry = await prisma.queueEntry.update({
     where: { id: queueId },
     data: updateData,
     include: {
@@ -281,6 +292,17 @@ const updateQueueStatus = async (
       branch: true,
     },
   });
+
+  await auditService.createAuditLog({
+    userId,
+    branchId: queueEntry.branchId,
+    action: "UPDATE",
+    entity: "QUEUE",
+    entityId: queueEntry.id,
+    description: `Queue status changed from ${queueEntry.status} to ${payload.status}`,
+  });
+
+  return updatedEntry;
 };
 
 const queueService = {

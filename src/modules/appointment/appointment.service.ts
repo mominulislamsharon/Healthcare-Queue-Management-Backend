@@ -10,6 +10,7 @@ import {
   ICreateAppointment,
   IUpdateAppointmentStatus,
 } from "./appointment.interface";
+import { auditService } from "../audit/audit.service";
 
 const createAppointment = async (
   patientId: string,
@@ -132,6 +133,7 @@ const createAppointment = async (
 
   const endTime = formatTime(appointmentEndMinutes);
 
+  // Check patient's existing appointment
   const existingPatientAppointment = await prisma.appointment.findFirst({
     where: {
       patientId,
@@ -145,11 +147,12 @@ const createAppointment = async (
     throw new AppError(409, "You already have an appointment at this time");
   }
 
-  // Create a unique key for the doctor, date and time slot
+  // Create unique slot key
   const slotKey = `${doctor.id}_${payload.appointmentDate}_${payload.startTime}`;
 
   try {
-    return await prisma.appointment.create({
+    // Create appointment
+    const appointment = await prisma.appointment.create({
       data: {
         patientId,
         doctorId: doctor.id,
@@ -171,6 +174,18 @@ const createAppointment = async (
         branch: true,
       },
     });
+
+    // Create audit log
+    await auditService.createAuditLog({
+      userId: patientId,
+      branchId: doctor.branchId,
+      action: "CREATE",
+      entity: "APPOINTMENT",
+      entityId: appointment.id,
+      description: "Patient booked an appointment",
+    });
+
+    return appointment;
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
