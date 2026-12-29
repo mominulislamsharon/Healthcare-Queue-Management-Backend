@@ -67,6 +67,7 @@ model Branch {
   queueEntries QueueEntry[]
   labOrders    LabOrder[]
   labTests     LabTest[]
+  auditLogs    AuditLog[]
 
   @@map("branches")
 }
@@ -87,6 +88,7 @@ model User {
   doctorProfile Doctor?
 
   appointments Appointment[]
+  auditLogs    AuditLog[]
 
   // Lab Order relations
   // Lab Order relations
@@ -265,4 +267,25 @@ model LabReport {
   createdBy User         @relation("LabReportCreatedBy", fields: [createdById], references: [id])
 
   @@map("lab_reports")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String
+  branchId    String?
+  action      String
+  entity      String
+  entityId    String?
+  description String?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id])
+  branch Branch? @relation(fields: [branchId], references: [id])
+
+  @@index([userId])
+  @@index([branchId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
 }
